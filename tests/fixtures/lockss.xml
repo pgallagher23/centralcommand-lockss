@@ -1,0 +1,191 @@
+<!--
+
+
+Copyright (c) 2000-2021 Board of Trustees of Leland Stanford Jr. University,
+all rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL
+STANFORD UNIVERSITY BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+
+Except as contained in this notice, the name of Stanford University shall not
+be used in advertising or otherwise to promote the sale, use or other dealings
+in this Software without prior written authorization from Stanford University.
+
+-->
+
+<lockss-config>
+
+  <!-- Property names in this section implicitly begin with "org.lockss." -->
+  <property name="org.lockss">
+
+    <!--
+        org.lockss.plugin.registries
+
+        One or more URLs of plugin registries used by this network.
+    -->
+    <property name="plugin.registries">
+      <list>
+        <value>https://props.mipres.org/plugins/</value>
+      </list>
+    </property>
+    <!--
+        org.lockss.titleDbs
+
+        Optional. One or more URLs of archival unit catalog files for this
+        network. Omit if there are no pre-defined AUs (all AUs are created and
+        populated dynamically through API calls to each node's repository).
+    -->
+    <property name="titleDbs">
+      <list>
+        <value>http://props.mipres.org/titledb/titledb.xml</value>
+      </list>
+    </property>
+
+    <!--
+        org.lockss.poll.v3.quorum
+
+        The quorum for the polling and repair protocol in this network. The
+        absolute minimum is 3.
+    -->
+    <property name="poll.v3.quorum" value="3" />
+
+    <!--
+        org.lockss.id.initialV3PeerList
+
+        The list of LCAPv3 identities of the nodes in the network.
+    -->
+    <property name="id.initialV3PeerList">
+      <list>
+	<!--lockss.library.wmich.edu-->
+	<value>TCP:[141.218.39.2]:9729</value>
+	<!--TADL-->
+	<value>TCP:[198.108.218.91]:9729</value>
+	<!--MSU/CADL-->
+	<value>TCP:[216.157.209.77]:9729</value>
+	<!--lockss-nmu.nmu.edu-->
+	<value>TCP:[198.110.194.114]:9729</value>
+	<!--locke.emich.edu-->
+	<value>TCP:[164.76.208.54]:9729</value>
+	<!--sullockss-mdpn.stanford.edu-->
+	<value>TCP:[171.66.236.11]:9729</value>
+      </list>
+    </property>
+
+    <!--
+        org.lockss.ui.logo.img
+
+        Optional. The URL of an image file representing the network's logo.
+        Recommended height: 80 pixels.
+    -->
+
+    <property name="ui.logo.img" value="https://www.mynetwork.org/logo.png" />
+
+    <!--
+        org.lockss.ui.logo.link
+
+        Optional. The URL of the network's Web site, to make the network logo (see
+        above) clickable.
+    -->
+    <property name="ui.logo.link" value="https://www.mynetwork.org/" />
+
+    <!--
+        org.lockss.ui.helpUrl
+
+        Optional. The URL of a help Web page, to appear in the LOCKSS Web user
+        interface in the top-right menu.
+    -->
+    <property name="ui.helpUrl" value="https://www.mynetwork.org/docs/" />
+
+    <!--
+        org.lockss.ui.access.ip.include
+
+        Optional. One or more IP subnets that should be able to access the Web UI
+        of a node in the network, until the node sets its own access list. Useful
+        only if there is a meaningful network-wide value for this. (Does not
+        create a Web UI user account, nor affect firewall traffic on each node or
+        its institution's network.)
+    -->
+    <property name="ui.access.ip.include">
+      <list>
+        <!-- The subnet of the LOCKSS Program at Stanford Libraries -->
+        <value>171.66.236.0/24</value>
+      </list>
+    </property>
+
+    <!--Adding per Tom Lipkis to accommodate crawling large AUs-->
+    <property name="thread.Crawler.watchdog.interval" value="100h" />
+    <property name="repository.client.readTimeout" value="360000000" />
+
+    <!--
+        In LOCKSS 1.x version 1.78 and LOCKSS 2.x version 2.0-beta1, the default
+        values of many useful configuration parameters were changed to better
+        reflect typical LOCKSS networks, as opposed to very large LOCKSS networks
+        like the GLN or CLOCKSS. If your network includes some nodes running
+        LOCKSS 1.x version 1.77.6 or earlier and/or LOCKSS 2.x version 2.0-alpha7
+        or earlier, you will need to add this section. You can then remove it when
+        all nodes in the network are running LOCKSS 1.x version 1.78 or later
+        and/or LOCKSS 2.x version 2.0-beta1 or later.
+    -->
+    <if>
+      <or>
+        <test daemonVersionMax="1.77.99" /><!-- highest 1.77 version -->
+        <and>
+          <test daemonVersionMin="2.0.0" /><!-- earliest 2.0 version -->
+          <test daemonVersionMax="2.0.79" /><!-- highest 2.0-alpha7 version -->
+        </and>
+      </or>
+      <then>
+        <property name="baseau.defaultFetchRateLimiterSource" value="plugin" />
+        <property name="crawler.threadPool.max" value="5" />
+        <property name="export.enabled" value="true" />
+        <property name="hasher">
+          <property name="estimate.pad.constant" value="5m" />
+          <property name="estimate.pad.percent" value="30" />
+        </property>
+        <property name="HtmlTagFilter.throwIfNoEndTag" value="false" />
+        <property name="plugin.registries.crawlInterval" value="12h" />
+        <property name="poll.discardSavedPolls" value="true" />
+        <property name="poll.expireRecent" value="2d" />
+        <property name="poll.v3">
+	  <property name="quorum" value="3" />
+	  <property name="voteDurationMultiplier" value="8" />
+	  <property name="tallyDurationMultiplier" value="8" />
+	  <property name="voteDurationPadding" value="30m" />
+	  <property name="tallyDurationPadding" value="30m" />          
+	  <property name="enableDiscovery" value="false" />
+          <property name="minNominationSize" value="0" />
+          <property name="maxNominationSize" value="0" />
+          <property name="maxSimultaneousV3Pollers" value="2" />
+	  <property name="maxSimultaneousV3Voters" value="10" />
+          <property name="repairFromCachePercent" value="25" />
+          <property name="enableSymmetricPolls" value="true" />
+          <property name="allSymmetricPolls" value="true" />
+	  <property name="noAuResetIntervalCurve" value="[10m,10m]" />
+        </property>
+        <property name="titleSet">
+          <property name="allaus.class" value="allaus" />
+          <property name="activeaus.class" value="activeaus" />
+          <property name="inactiveaus.class" value="inactiveaus" />
+        </property>
+        <property name="thread.hungThreadDump" value="true" />
+        <property name="urlconn.maxTotalConnections" value="12" />
+      </then>
+    </if>
+
+  </property>
+
+</lockss-config>

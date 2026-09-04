@@ -1,0 +1,14 @@
+# Local credentials and configuration
+.env
+
+# Editor / workspace
+.vscode/
+*.code-workspace
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+.venv/
+venv/

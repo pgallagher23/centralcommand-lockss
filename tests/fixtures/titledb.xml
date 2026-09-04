@@ -1,0 +1,98 @@
+<?xml version='1.0' encoding='utf-8'?>
+<lockss-config>
+  <property name="org.lockss.titleSet">
+    <property name="Traverse Area District Library">
+      <property name="class" value="xpath" />
+    </property>
+  </property>
+  <property name="org.lockss.title">
+    <property name="UM_c13215_s2127106">
+      <property name="attributes.publisher" value="University of Michigan" />
+      <property name="journalTitle" value="c13215_s2127106" />
+      <property name="title" value="c13215_s2127106" />
+      <property name="type" value="journal" />
+      <property name="plugin" value="edu.auburn.adpn.directory.AuburnDirectoryPlugin" />
+      <property name="param.1">
+        <property name="key" value="base_url" />
+        <property name="value" value="https://staging.mipres.org/staged/" />
+      </property>
+      <property name="param.2">
+        <property name="key" value="directory" />
+        <property name="value" value="UM_c13215_s2127106" />
+      </property>
+      <property name="param.99">
+        <property name="key" value="pub_down" />
+        <property name="value" value="false" />
+      </property>
+    </property>
+    <property name="UM_c18703_s2759399">
+      <property name="attributes.publisher" value="University of Michigan" />
+      <property name="journalTitle" value="UM_c18703_s2759399" />
+      <property name="title" value="UM_c18703_s2759399" />
+      <property name="type" value="journal" />
+      <property name="plugin" value="edu.auburn.adpn.directory.AuburnDirectoryPlugin" />
+      <property name="param.1">
+        <property name="key" value="base_url" />
+        <property name="value" value="https://staging.mipres.org/staged/" />
+      </property>
+      <property name="param.2">
+        <property name="key" value="directory" />
+        <property name="value" value="UM_c18703_s2759399" />
+      </property>
+      <property name="param.99">
+        <property name="key" value="pub_down" />
+        <property name="value" value="false" />
+      </property>
+    </property>
+    <property name="TADL-Friends-Minutes">
+      <property name="attributes.publisher" value="Traverse Area District Library" />
+      <property name="journalTitle" value="TADL-Friends-Minutes" />
+      <property name="title" value="TADL-Friends-Minutes" />
+      <property name="type" value="journal" />
+      <property name="plugin" value="edu.auburn.adpn.directory.AuburnDirectoryPlugin" />
+      <property name="param.1">
+        <property name="key" value="base_url" />
+        <property name="value" value="https://staging.mipres.org/staged/" />
+      </property>
+      <property name="param.2">
+        <property name="key" value="directory" />
+        <property name="value" value="TADL-Friends-Minutes" />
+      </property>
+      <property name="param.99">
+        <property name="key" value="pub_down" />
+        <property name="value" value="true" />
+      </property>
+    </property>
+    <property name="010_BBC_03252025_1">
+      <property name="attributes.publisher" value="Eastern Michigan University" />
+      <property name="journalTitle" value="Betty Brown-Chappell papers" />
+      <property name="title" value="010_BBC_03252025_1" />
+      <property name="type" value="journal" />
+      <property name="plugin" value="edu.auburn.adpn.directory.AuburnDirectoryPlugin" />
+      <property name="param.1">
+        <property name="key" value="base_url" />
+        <property name="value" value="https://staging.mipres.org/staged/" />
+      </property>
+      <property name="param.2">
+        <property name="key" value="directory" />
+        <property name="value" value="010_BBC_03252025_1" />
+      </property>
+      <property name="param.99">
+        <property name="key" value="pub_down" />
+        <property name="value" value="true" />
+      </property>
+    </property>
+    <property name="NoPubDown-Collection">
+      <property name="attributes.publisher" value="Hillsdale College" />
+      <property name="plugin" value="edu.auburn.adpn.directory.AuburnDirectoryPlugin" />
+      <property name="param.1">
+        <property name="key" value="base_url" />
+        <property name="value" value="https://staging.mipres.org/staged/" />
+      </property>
+      <property name="param.2">
+        <property name="key" value="directory" />
+        <property name="value" value="NoPubDown-Collection" />
+      </property>
+    </property>
+  </property>
+</lockss-config>
