@@ -5,9 +5,13 @@ Streamlit interface for selecting Archival Units and pushing them to MDPN nodes.
 Run with: streamlit run streamlit_app.py
 """
 
+import pathlib
+import sys
+
 import requests
 import streamlit as st
 from requests.auth import HTTPBasicAuth
+from streamlit import runtime
 
 from lockss_common import (
     AuEntry,
@@ -20,11 +24,37 @@ from lockss_common import (
     parse_titledb,
 )
 
+APP_TITLE = 'MDPN LOCKSS AU Manager'
+
+# The MDPN logo, vendored from https://mipres.org/ rather than hotlinked: the
+# nodes this runs next to are not guaranteed general internet egress, and the
+# upstream WordPress upload path is not a stable URL to depend on.
+ASSETS = pathlib.Path(__file__).resolve().parent / 'assets'
+MDPN_LOGO = ASSETS / 'mdpn-logo.jpg'
+MDPN_ICON = ASSETS / 'mdpn-icon.jpg'
+
 STATUS_STYLES = {
     'false': ('🟢', 'ACTIVE'),
     'true': ('🔴', 'DOWN'),
     None: ('🟡', 'UNKNOWN'),
 }
+
+
+def status_bucket(pub_down: str | None) -> str | None:
+    """
+    Which of the three displayed states an AU's pub_down value falls into.
+
+    pub_down is carried out of titledb untouched, so it can be any string a
+    curator typed -- 'False', 'yes', ''. Only a definite 'false' or 'true'
+    counts; anything else is unknown. Bucketing in one place keeps the icon,
+    the counts and the status filter agreeing with each other.
+    """
+    return pub_down if pub_down in ('false', 'true') else None
+
+
+def status_style(pub_down: str | None) -> tuple[str, str]:
+    """The icon and label for one AU's pub_down value."""
+    return STATUS_STYLES[status_bucket(pub_down)]
 
 
 # =============================================================================
@@ -71,10 +101,32 @@ def submit_auids_to_node(api_url: str, auids: list[str], auth: HTTPBasicAuth) ->
 # Streamlit App
 # =============================================================================
 
+def render_header() -> None:
+    """
+    The MDPN logo alongside the app title.
+
+    The logo is decoration: if the file is missing the header still renders,
+    because a cosmetic asset should never be able to take the tool down.
+    """
+    if not MDPN_LOGO.is_file():
+        st.title(APP_TITLE)
+        st.markdown('Select Archival Units to push to the MDPN network')
+        return
+
+    logo_col, title_col = st.columns([1, 5], vertical_alignment='center')
+    with logo_col:
+        st.image(str(MDPN_LOGO), width=200)
+    with title_col:
+        st.title(APP_TITLE)
+        st.markdown('Select Archival Units to push to the MDPN network')
+
 def main():
-    st.set_page_config(page_title='LOCKSS AU Manager', page_icon='📚', layout='wide')
-    st.title('LOCKSS AU Manager')
-    st.markdown('Select Archival Units to push to the MDPN network')
+    st.set_page_config(
+        page_title=APP_TITLE,
+        page_icon=str(MDPN_ICON) if MDPN_ICON.is_file() else '📚',
+        layout='wide',
+    )
+    render_header()
 
     st.session_state.setdefault('selected_aus', set())
     st.session_state.setdefault('selected_nodes', set())
@@ -84,30 +136,29 @@ def main():
         username, password = load_credentials()
     except ConfigError as exc:
         st.error(f'{exc}')
-        st.stop()
+        return
 
     try:
         with st.spinner('Reading titledb...'):
             aus = load_aus()
     except ConfigError as exc:
         st.error(f'Could not read titledb: {exc}')
-        st.stop()
+        return
 
     try:
         with st.spinner('Discovering nodes from the network props file...'):
             nodes = load_nodes()
     except (ConfigError, DiscoveryError) as exc:
         st.error(f'Could not discover nodes: {exc}')
-        st.stop()
+        return
 
     if not aus:
         st.warning('No AUs found in titledb')
         return
 
-    counts = {
-        state: sum(1 for au in aus if au.pub_down == state)
-        for state in ('false', 'true', None)
-    }
+    counts = {'false': 0, 'true': 0, None: 0}
+    for au in aus:
+        counts[status_bucket(au.pub_down)] += 1
 
     col1, col2 = st.columns([2, 1])
 
@@ -145,7 +196,7 @@ def main():
             'Unknown (no pub_down)': None,
         }.get(status_filter, 'All')
         if wanted != 'All':
-            filtered = [au for au in filtered if au.pub_down == wanted]
+            filtered = [au for au in filtered if status_bucket(au.pub_down) == wanted]
 
         btn1, btn2, btn3 = st.columns([1, 1, 2])
         with btn1:
@@ -165,7 +216,7 @@ def main():
         st.markdown('---')
 
         for au in filtered:
-            icon, _ = STATUS_STYLES[au.pub_down]
+            icon, _ = status_style(au.pub_down)
             cols = st.columns([0.5, 10, 2])
             with cols[0]:
                 st.write(icon)
@@ -277,5 +328,26 @@ def main():
                         st.error(f'**{result["node"]}**: Failed — {result["message"]}')
 
 
-if __name__ == '__main__':
+def run_from_cli() -> None:
+    """
+    Entry point for direct execution.
+
+    ``streamlit run`` sets __name__ to '__main__' just as ``python
+    streamlit_app.py`` does, so the guard below cannot tell them apart; only
+    the presence of a runtime can. Run bare, Streamlit's widgets do nothing,
+    st.stop() does not stop, and every call logs a 'missing ScriptRunContext'
+    warning -- thousands of lines that bury the one thing worth saying.
+    """
+    if not runtime.exists():
+        print(
+            'streamlit_app.py must be run by Streamlit, not by Python directly:\n'
+            '\n    streamlit run streamlit_app.py\n',
+            file=sys.stderr,
+        )
+        raise SystemExit(2)
+
     main()
+
+
+if __name__ == '__main__':
+    run_from_cli()

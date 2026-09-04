@@ -4,6 +4,7 @@
 # Editor / workspace
 .vscode/
 *.code-workspace
+tests/
 
 # Python
 __pycache__/
