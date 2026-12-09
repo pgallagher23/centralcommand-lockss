@@ -1,10 +1,9 @@
 """
 Tests for the Streamlit selection UI.
 
-Streamlit ignores a widget's ``value`` argument once state exists under its
-``key``, so a button that only updates a parallel set of selections has no
-effect on the checkboxes themselves. These tests drive the real app through
-AppTest to keep that regression out.
+These tests drive the real app through AppTest. AppTest does not model the
+browser's own copy of widget state, so the checkboxes a user actually sees
+are checked in test_streamlit_browser.py.
 """
 
 import pathlib
@@ -155,3 +154,51 @@ def test_bare_mode_refuses_to_run(capsys):
 
     assert exit_info.value.code == 2
     assert 'streamlit run' in capsys.readouterr().err
+
+
+
+# ---------------------------------------------------------------------------
+# Selection state
+# ---------------------------------------------------------------------------
+#
+# AppTest shows a checkbox with whatever value the server rendered, where a
+# browser keeps its own value for a keyed checkbox unless the server pushes a
+# new one through st.session_state. So AppTest cannot see a Select All that
+# leaves the boxes unchecked; test_streamlit_browser.py covers that. These
+# tests cover the selection sets and the counts drawn from them.
+
+def _counts(at):
+    return ' '.join(m.value for m in at.markdown if 'selected' in m.value)
+
+
+def test_unchecking_one_after_select_all_updates_the_count(app):
+    app.button(key='select_all_aus').click().run()
+    app.checkbox(key='au_Open_One').uncheck().run()
+    assert '**1** selected' in _counts(app)
+    assert app.checkbox(key='au_Down_One').value
+
+
+def test_au_and_node_buttons_do_not_affect_each_other(app):
+    app.button(key='select_all_nodes').click().run()
+    app.button(key='select_all_aus').click().run()
+    assert all(c.value for c in _labelled(app, 'au_'))
+    assert all(c.value for c in _labelled(app, 'node_'))
+
+    app.button(key='deselect_all_aus').click().run()
+    assert not any(c.value for c in _labelled(app, 'au_'))
+    assert all(c.value for c in _labelled(app, 'node_')), (
+        'Deselect All (AUs) changed the node checkboxes'
+    )
+
+    app.button(key='deselect_all_nodes').click().run()
+    assert not any(c.value for c in _labelled(app, 'node_'))
+    assert '**0** selected' in _counts(app)
+
+
+def test_selection_survives_filtering(app):
+    """An AU hidden by the search box stays selected and stays counted."""
+    app.button(key='select_all_aus').click().run()
+    app.text_input[0].input('Open').run()
+    assert '**2** selected of 1 shown' in _counts(app)
+    app.text_input[0].input('').run()
+    assert all(c.value for c in _labelled(app, 'au_'))
