@@ -120,6 +120,40 @@ def render_header() -> None:
         st.title(APP_TITLE)
         st.markdown('Select Archival Units to push to the MDPN network')
 
+# =============================================================================
+# Selection state
+# =============================================================================
+#
+# The sets in st.session_state.selected_aus / selected_nodes are the one source
+# of truth. A checkbox's ``value=`` argument cannot drive it: a keyed checkbox
+# keeps its identity across reruns, so the browser keeps showing whatever it
+# showed last and sends that back, and Select All would update the set while
+# every box stayed unchecked. Writing the box's state into st.session_state
+# under its key before drawing it is the one way Streamlit pushes a new value
+# to the browser. Clicks reach the sets through callbacks, which run before the
+# script, so every count drawn on the page is already up to date.
+
+def _set_selection(selection: str, items: set[str]) -> None:
+    st.session_state[selection] = set(items)
+
+
+def _sync_from_checkbox(selection: str, item: str, key: str) -> None:
+    if st.session_state[key]:
+        st.session_state[selection].add(item)
+    else:
+        st.session_state[selection].discard(item)
+
+
+def selection_checkbox(label: str, *, selection: str, item: str, key: str,
+                       help: str | None = None) -> None:
+    """A checkbox that shows, and toggles, ``item``'s membership in a selection set."""
+    st.session_state[key] = item in st.session_state[selection]
+    st.checkbox(
+        label, key=key, help=help,
+        on_change=_sync_from_checkbox, args=(selection, item, key),
+    )
+
+
 def main():
     st.set_page_config(
         page_title=APP_TITLE,
@@ -200,13 +234,16 @@ def main():
 
         btn1, btn2, btn3 = st.columns([1, 1, 2])
         with btn1:
-            if st.button('Select All', key='select_all_aus', use_container_width=True):
-                st.session_state.selected_aus = {au.name for au in filtered}
-                st.rerun()
+            st.button(
+                'Select All', key='select_all_aus', use_container_width=True,
+                on_click=_set_selection,
+                args=('selected_aus', {au.name for au in filtered}),
+            )
         with btn2:
-            if st.button('Deselect All', key='deselect_all_aus', use_container_width=True):
-                st.session_state.selected_aus = set()
-                st.rerun()
+            st.button(
+                'Deselect All', key='deselect_all_aus', use_container_width=True,
+                on_click=_set_selection, args=('selected_aus', set()),
+            )
         with btn3:
             st.write(
                 f'**{len(st.session_state.selected_aus)}** selected '
@@ -224,12 +261,9 @@ def main():
                 label = f'**{au.name}**'
                 if au.publisher:
                     label += f' — *{au.publisher}*'
-                if st.checkbox(
-                    label, value=au.name in st.session_state.selected_aus, key=f'au_{au.name}'
-                ):
-                    st.session_state.selected_aus.add(au.name)
-                else:
-                    st.session_state.selected_aus.discard(au.name)
+                selection_checkbox(
+                    label, selection='selected_aus', item=au.name, key=f'au_{au.name}'
+                )
             with cols[2]:
                 st.caption(f'pub_down={au.pub_down or "N/A"}')
 
@@ -242,26 +276,24 @@ def main():
 
         srv1, srv2 = st.columns(2)
         with srv1:
-            if st.button('Select All Nodes', key='select_all_nodes', use_container_width=True):
-                st.session_state.selected_nodes = {url for _, url in nodes}
-                st.rerun()
+            st.button(
+                'Select All Nodes', key='select_all_nodes', use_container_width=True,
+                on_click=_set_selection,
+                args=('selected_nodes', {url for _, url in nodes}),
+            )
         with srv2:
-            if st.button('Deselect All Nodes', key='deselect_all_nodes', use_container_width=True):
-                st.session_state.selected_nodes = set()
-                st.rerun()
+            st.button(
+                'Deselect All Nodes', key='deselect_all_nodes', use_container_width=True,
+                on_click=_set_selection, args=('selected_nodes', set()),
+            )
 
         st.markdown('---')
 
         for label, api_url in nodes:
-            if st.checkbox(
-                label,
-                value=api_url in st.session_state.selected_nodes,
-                key=f'node_{api_url}',
-                help=api_url,
-            ):
-                st.session_state.selected_nodes.add(api_url)
-            else:
-                st.session_state.selected_nodes.discard(api_url)
+            selection_checkbox(
+                label, selection='selected_nodes', item=api_url,
+                key=f'node_{api_url}', help=api_url,
+            )
 
         st.markdown('---')
         st.write(f'**{len(st.session_state.selected_nodes)}** node(s) selected')

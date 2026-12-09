@@ -101,3 +101,57 @@ def test_selecting_everything_enables_submission(app):
     app.button(key='select_all_nodes').click().run()
     messages = ' '.join(i.value for i in app.info)
     assert 'Ready to push' in messages, f'expected a ready message, got: {messages}'
+
+
+# ---------------------------------------------------------------------------
+# Failing on missing configuration
+# ---------------------------------------------------------------------------
+
+def test_missing_credentials_does_not_fall_through(monkeypatch):
+    """
+    A configuration error must end main(), not fall through to the code that
+    uses the data it failed to load.
+
+    ``st.stop()`` only raises inside a Streamlit script run. Run bare -- which
+    is what ``python streamlit_app.py`` does -- it returns, so a guard built on
+    it alone lets execution continue and the honest 'credentials are missing'
+    message gets replaced by an UnboundLocalError.
+    """
+    import streamlit_app
+    from lockss_common import ConfigError
+
+    monkeypatch.setattr(
+        streamlit_app, 'load_credentials',
+        lambda *a, **k: (_ for _ in ()).throw(ConfigError('no credentials')),
+    )
+
+    streamlit_app.main()  # bare mode: must return, not raise
+
+
+def test_unexpected_pub_down_value_still_renders():
+    """
+    pub_down is copied out of titledb untouched, so it can hold any string.
+    Looking a style up by it must not crash the listing.
+    """
+    import streamlit_app
+
+    for value in ('False', 'TRUE', 'yes', ''):
+        icon, _ = streamlit_app.status_style(value)
+        assert icon, f'no status icon for pub_down={value!r}'
+
+
+def test_bare_mode_refuses_to_run(capsys):
+    """
+    ``python streamlit_app.py`` must say so and exit, not render.
+
+    Without a Streamlit runtime every st.* call logs a 'missing
+    ScriptRunContext' warning, so a full render buries the real advice under
+    thousands of lines of noise.
+    """
+    import streamlit_app
+
+    with pytest.raises(SystemExit) as exit_info:
+        streamlit_app.run_from_cli()
+
+    assert exit_info.value.code == 2
+    assert 'streamlit run' in capsys.readouterr().err
